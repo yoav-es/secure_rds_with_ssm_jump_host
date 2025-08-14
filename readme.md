@@ -64,17 +64,16 @@ secure-rds-ssm-jumphost/
    git clone https://github.com/YOUR_USERNAME/secure-rds-ssm-jumphost.git
    cd secure-rds-ssm-jumphost
 
-
+2.
 - Initialize Terraform:
 terraform init
 - Review and apply the infrastructure:
 terraform plan
 terraform apply
 
-
+3.
 - Connect to the jump host using SSM:
 aws ssm start-session --target i-xxxxxxxxxxxxxxxxx
-
 
 Security Highlights
 - No public access to RDS or EC2
