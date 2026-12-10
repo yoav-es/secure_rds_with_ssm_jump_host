@@ -1,5 +1,9 @@
 # Secure RDS with SSM Jump Host
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Terraform 1.3+](https://img.shields.io/badge/Terraform_1.3+-844FBA?logo=terraform&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-232F3E)
+
 ## Overview
 
 This project demonstrates how to deploy a secure PostgreSQL RDS instance in a private VPC, accessible only through a jump host in a public VPC using AWS Systems Manager (SSM). The infrastructure is built using Terraform and follows best practices for modularity, security, and scalability.
