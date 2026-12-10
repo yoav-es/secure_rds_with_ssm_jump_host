@@ -1,40 +1,6 @@
-# Terraform sensitive files
-terraform.tfvars
-*.tfstate
-*.tfstate.backup
+# Terraform
 .terraform/
-
-
-
-
-12. Add GitHub Topics & Badges
-- Topics like terraform, aws, rds, ssm, vpc
-- Badges for Terraform version, license, etc.
-
-9. Add a Visual Architecture Diagram
-- Use draw.io or Excalidraw
-- Embed it in your README to make the setup instantly understandable
-
-7. Use locals for Naming Conventions
-- Centralize naming logic to avoid repetition
-
-8. Add Resource Tags
-- Tag everything: VPCs, subnets, EC2, RDS
-- Helps with cost tracking and resource management
-
-5. Use SSM Parameters for Secrets
-- Store DB credentials in SSM Parameter Store
-- Avoid hardcoding passwords in Terraform
-
-3. Enable RDS Encryption
-- Add storage_encrypted = true and optionally a KMS key
-- Boosts data security at rest
-
-4. Add CloudWatch Monitoring
-- Enable enhanced monitoring for RDS
-- Add alarms for CPU, storage, or connections
-
-2. Use terraform.tfvars Files
-- Create separate .tfvars files for each environment
-- Keeps main.tf clean and makes switching environments easy
-terraform apply -var-file="dev.tfvars"
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log

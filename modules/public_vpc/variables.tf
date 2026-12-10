@@ -1,33 +1,29 @@
-variable "public_vpc_name" {
-  description = "Name for the private VPC"
+variable "name" {
+  description = "Name prefix for resources"
   type        = string
 }
 
-variable "public_vpc_cidr" {
-  description = "CIDR block for the public VPC"
+variable "vpc_cidr" {
+  description = "CIDR block of the VPC"
   type        = string
 }
 
-variable "public_subnet_cidr" {
-  description = "CIDR block for the public subnet"
+variable "subnet_cidr" {
+  description = "CIDR block of the jump host's subnet"
   type        = string
 }
 
 variable "availability_zone" {
-  description = "AZ for the public subnet"
+  description = "AZ of the subnet"
   type        = string
 }
 
-variable "ami_id" {
-  description = "AMI ID for the EC2 instance"
+variable "instance_type" {
+  description = "EC2 instance type"
   type        = string
 }
 
-variable "private_vpc_id" {
-  description = "ID of the private VPC to peer with"
+variable "db_cidr" {
+  description = "CIDR block of the database VPC, the only place the host may send PostgreSQL traffic"
   type        = string
-}
-
-variable "ssm_instance_profile" {
-  type = string
 }

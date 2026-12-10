@@ -1,17 +1,24 @@
-variable "private_subnet_ids" {
-  type = list(string)
+variable "name" {
+  description = "Name prefix for resources"
+  type        = string
+}
+
+variable "subnet_ids" {
+  description = "Private subnets for the DB subnet group (two or more AZs)"
+  type        = list(string)
+}
+
+variable "security_group_ids" {
+  description = "Security groups attached to the database"
+  type        = list(string)
+}
+
+variable "instance_class" {
+  description = "RDS instance class"
+  type        = string
 }
 
 variable "db_username" {
-  type = string
+  description = "Master username"
+  type        = string
 }
-
-variable "db_password" {
-  type = string
-  sensitive = true
-}
-
-variable "db_security_group_id" {
-  type = string
-}
-

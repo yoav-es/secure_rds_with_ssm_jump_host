@@ -1,34 +1,24 @@
-variable "private_vpc_name" {
-  description = "Name for the private VPC"
-  type        = string
-}
-
-variable "private_vpc_cidr" {
-  description = "CIDR block for the private VPC"
-  type        = string
-}
-
-variable "private_subnet_cidrs" {
-  description = "List of CIDR blocks for private subnets"
-  type        = list(string)
-}
-
-variable "availability_zones" {
-  description = "AZs for the private subnets"
-  type        = list(string)
-}
-
-variable "vpc_name" {
+variable "name" {
   description = "Name prefix for resources"
   type        = string
 }
 
-variable "peer_vpc_cidr" {
-  description = "CIDR block of the peer VPC allowed to access RDS"
+variable "vpc_cidr" {
+  description = "CIDR block of the VPC"
   type        = string
 }
 
-variable "jump_host_sg_id" {
-  description = "Security group ID of the jump host in the public VPC"
+variable "subnet_cidrs" {
+  description = "CIDR blocks of the subnets, one per availability zone"
+  type        = list(string)
+}
+
+variable "availability_zones" {
+  description = "AZs of the subnets, same order as subnet_cidrs"
+  type        = list(string)
+}
+
+variable "allowed_cidr" {
+  description = "The only CIDR block allowed to connect to the database port"
   type        = string
 }

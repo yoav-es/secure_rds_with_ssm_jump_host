@@ -1,90 +1,94 @@
 # Secure RDS with SSM Jump Host
 
+[![CI](https://github.com/yoav-es/secure_rds_with_ssm_jump_host/actions/workflows/ci.yml/badge.svg)](https://github.com/yoav-es/secure_rds_with_ssm_jump_host/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-![Terraform 1.3+](https://img.shields.io/badge/Terraform_1.3+-844FBA?logo=terraform&logoColor=white)
+![Terraform 1.5+](https://img.shields.io/badge/Terraform_1.5+-844FBA?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-232F3E)
 
-## Overview
+Terraform for a PostgreSQL database that has no route to or from the internet, reached only through an AWS Systems Manager (SSM) session on a jump host. No inbound port is open anywhere, and there are no SSH keys.
 
-This project demonstrates how to deploy a secure PostgreSQL RDS instance in a private VPC, accessible only through a jump host in a public VPC using AWS Systems Manager (SSM). The infrastructure is built using Terraform and follows best practices for modularity, security, and scalability.
+It recreates a task from a previous job. The code passes `terraform validate`, tflint and checkov in CI; it has not been deployed yet.
 
-## Learning Goals
+![Architecture](docs/architecture.png)
 
-- Understand how to isolate resources using private and public VPCs
-- Configure VPC peering for secure cross-VPC communication
-- Deploy an RDS PostgreSQL instance with restricted access
-- Use AWS Systems Manager (SSM) to connect to EC2 instances without SSH
-- Manage IAM roles, policies, and instance profiles for secure access
-- Write modular Terraform code for reusable infrastructure components
+## How it works
 
-## Architecture
+- **Private VPC** (`10.0.0.0/16`): the database, in subnets in two availability zones (RDS requires two). It has no internet gateway or NAT, so nothing in it can reach the internet or be reached from it.
+- **Public VPC** (`10.1.0.0/16`): the jump host. "Public" only means it can go *out* through an internet gateway, which the SSM agent needs to reach AWS. Its security group has no inbound rules.
+- **VPC peering** joins the two VPCs. Each side has a route to the other's CIDR through the peering.
+- **Security groups:**
+  - jump host: no inbound; outbound HTTPS (443) to AWS and PostgreSQL (5432) to the private VPC only;
+  - database: inbound 5432 from the jump host's subnet only. Security groups are stateful, so replies need no outbound rule.
+  - Each VPC's default security group is emptied, so anything launched without a group gets no access.
+- **SSM:** the jump host's IAM role has `AmazonSSMManagedInstanceCore`. The agent (preinstalled on Amazon Linux 2023) calls out to Systems Manager; your session is relayed through that connection.
+- **Database:** encrypted, not publicly accessible. RDS generates the master password and keeps it in Secrets Manager, so it never appears in variables or in the Terraform state. IAM authentication is enabled too.
 
-- **Private VPC**: Hosts the RDS instance in private subnets with no internet access
-- **Public VPC**: Hosts the EC2 jump host with SSM agent and internet access
-- **VPC Peering**: Connects the two VPCs for internal communication
-- **Security Groups**: Restrict access to RDS from the jump host only
-- **IAM Role & Instance Profile**: Allow SSM access to the EC2 instance
+## Deploy
 
-## Project Structure
-[User] → SSM Session → EC2 Jump Host (Public VPC) → RDS PostgreSQL (Private VPC)
+Requires Terraform 1.5+, the AWS CLI with credentials, and the [Session Manager plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) for the AWS CLI.
 
-- **Private VPC**: Hosts the RDS instance in private subnets with no internet access
-- **Public VPC**: Hosts the EC2 jump host with SSM agent and internet access
-- **VPC Peering**: Connects the two VPCs for internal communication
-- **Security Groups**: Restrict access to RDS from the jump host only
-- **IAM Role & Instance Profile**: Allow SSM access to the EC2 instance
-
-## Project Structure
-secure-rds-ssm-jumphost/
-├── main/
-│   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   └── terraform.tfvars         # Optional: environment-specific values
-├── modules/
-│   ├── private_vpc/
-│   │   ├── main.tf
-│   │   ├── variables.tf
-│   │   └── outputs.tf
-│   └── public_vpc/
-│       ├── main.tf
-│       ├── variables.tf
-│       └── outputs.tf
-├── README.md
-├── .gitignore
-└── versions.tf                 # Terraform provider and version constraints
-
-
-## Prerequisites
-
-- Terraform v1.3 or higher
-- AWS CLI configured with appropriate credentials
-- An AWS account with permissions to create VPCs, EC2, RDS, IAM roles, and SSM
-
-## Setup Instructions
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/secure-rds-ssm-jumphost.git
-   cd secure-rds-ssm-jumphost
-
-2.
-- Initialize Terraform:
+```bash
+cd main
 terraform init
-- Review and apply the infrastructure:
-terraform plan
-terraform apply
+terraform apply          # every variable has a default; see main/variables.tf
+```
 
-3.
-- Connect to the jump host using SSM:
-aws ssm start-session --target i-xxxxxxxxxxxxxxxxx
+Terraform prints the commands to use:
 
-Security Highlights
-- No public access to RDS or EC2
-- EC2 jump host uses SSM for secure access (no SSH)
-- IAM roles and policies scoped to least privilege
-- VPC peering used for internal communication only
+```bash
+# A shell on the jump host
+terraform output -raw connect_command
 
-License
-This project is open-source and available under the MIT License.
+# Forward localhost:5432 to the database, then connect from your machine
+terraform output -raw port_forward_command
+aws secretsmanager get-secret-value --secret-id "$(terraform output -raw db_secret_arn)" \
+  --query SecretString --output text      # the generated password
+psql "host=localhost port=5432 user=dbadmin dbname=postgres sslmode=require"
+```
 
+When you are done:
+
+```bash
+terraform destroy
+```
+
+### Cost
+
+Everything is small (`t3.micro`, `db.t3.micro`, 20 GB), but not free outside the AWS Free Tier: the public IPv4 address, the database and the secret are billed per hour or month. Destroy it after testing.
+
+## Trade-offs
+
+These are deliberate, and each is marked with a `checkov:skip` comment and its reason in the code:
+
+- The jump host has a public IP, outbound only. The alternative is no public IP plus VPC interface endpoints for `ssm`, `ssmmessages` and `ec2messages`: more isolated, but about $20–30 a month.
+- One availability zone for the database (no Multi-AZ), no deletion protection, and no final snapshot, so a demo is cheap and `terraform destroy` works.
+- No flow logs, enhanced monitoring or CloudWatch log exports (they cost money).
+- Two VPCs with peering was part of the original task. One VPC with a public and a private subnet would also work.
+
+## Project structure
+
+```
+main/                 root module: wires the modules, peering and routes
+  versions.tf         Terraform and provider versions, region, default tags
+  variables.tf        settings, all with defaults
+  outputs.tf          instance ID, DB endpoint, connect commands
+modules/
+  public_vpc/         VPC, internet gateway, subnet, jump host, its IAM role
+  private_vpc/        VPC, subnets in two AZs, database security group
+  rds/                DB subnet group and the PostgreSQL instance
+docs/
+  architecture.py     draws architecture.png (Python `diagrams` library)
+```
+
+## Checks
+
+CI runs these on every push; locally:
+
+```bash
+terraform fmt -recursive -check
+cd main && terraform init -backend=false && terraform validate
+tflint --recursive
+checkov -d . --framework terraform
+```
+
+See [CHANGELOG.md](CHANGELOG.md) for history.

@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: terraform fmt
+        run: docker run --rm -v "$PWD:/src" -w /src hashicorp/terraform:1.9 fmt -recursive -check -diff
+
+      - name: terraform validate
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src/main hashicorp/terraform:1.9 init -backend=false -input=false
+          docker run --rm -v "$PWD:/src" -w /src/main hashicorp/terraform:1.9 validate
+
+      - name: tflint
+        run: docker run --rm -v "$PWD:/data" ghcr.io/terraform-linters/tflint:latest --recursive --chdir=/data
+
+      - name: checkov
+        run: docker run --rm -v "$PWD:/tf" bridgecrew/checkov:latest -d /tf --framework terraform --compact --quiet

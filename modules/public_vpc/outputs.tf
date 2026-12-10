@@ -1,8 +1,11 @@
-output "public_vpc_id" {
-  value = aws_vpc.public_vpc.id
+output "vpc_id" {
+  value = aws_vpc.this.id
 }
 
-output "ssm_jump_host_id" {
-  value = aws_instance.ssm_jump_host.id
+output "route_table_id" {
+  value = aws_route_table.this.id
 }
 
+output "instance_id" {
+  value = aws_instance.jump_host.id
+}
